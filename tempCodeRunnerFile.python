@@ -1,0 +1,196 @@
+import random
+import time
+import speech_recognition as sr
+from gtts import gTTS
+import pygame
+import os
+import threading
+
+class QuickInterviewSimulator:
+    def __init__(self):
+        self.questions = {
+            "tech": [
+                "Tell me about a challenging technical project you worked on",
+                "How do you handle tight deadlines?",
+                "What's your experience with Python?",
+                "Describe your problem-solving process"
+            ],
+            "behavioral": [
+                "Tell me about a time you had a conflict with a teammate",
+                "Where do you see yourself in 5 years?",
+                "What's your greatest strength and weakness?",
+                "Why do you want to work here?"
+            ]
+        }
+        
+        self.interviewers = {
+            "tech": "Alex (Tech Lead)",
+            "behavioral": "Sarah (HR Manager)", 
+            "mixed": "David (Hiring Manager)"
+        }
+        
+        self.score = 0
+        self.feedback = []
+    
+    def text_to_speech(self, text):
+        """Convert text to speech (simulated avatar)"""
+        try:
+            tts = gTTS(text=text, lang='en')
+            tts.save("avatar_response.mp3")
+            
+            pygame.mixer.init()
+            pygame.mixer.music.load("avatar_response.mp3")
+            pygame.mixer.music.play()
+            
+            # Wait for audio to finish
+            while pygame.mixer.music.get_busy():
+                time.sleep(0.1)
+                
+        except:
+            print(f"🎤 AVATAR: {text}")
+    
+    def listen_to_answer(self):
+        """Listen to user's voice answer"""
+        recognizer = sr.Recognizer()
+        
+        try:
+            with sr.Microphone() as source:
+                print("🎤 Speak your answer now...")
+                audio = recognizer.listen(source, timeout=30)
+                
+            answer = recognizer.recognize_google(audio)
+            print(f"💬 You said: {answer}")
+            return answer
+            
+        except sr.WaitTimeoutError:
+            return "No response detected"
+        except sr.UnknownValueError:
+            return "Could not understand audio"
+        except:
+            return "Voice input failed - type your answer instead"
+    
+    def analyze_answer(self, question, answer):
+        """Simple answer analysis"""
+        analysis = {
+            "length_score": min(10, len(answer.split()) // 5),
+            "keywords_score": 0,
+            "structure_score": 0
+        }
+        
+        # Check for relevant keywords
+        keywords = {
+            "technical": ["developed", "implemented", "solved", "optimized", "debugged"],
+            "behavioral": ["collaborated", "led", "improved", "achieved", "learned"]
+        }
+        
+        for key in keywords.values():
+            for word in key:
+                if word in answer.lower():
+                    analysis["keywords_score"] += 1
+        
+        analysis["keywords_score"] = min(5, analysis["keywords_score"])
+        
+        # Structure check (simple)
+        if len(answer.split()) > 20:
+            analysis["structure_score"] = 3
+        elif len(answer.split()) > 10:
+            analysis["structure_score"] = 2
+        else:
+            analysis["structure_score"] = 1
+        
+        total_score = sum(analysis.values())
+        self.score += total_score
+        
+        # Generate feedback
+        if total_score < 5:
+            self.feedback.append("❌ Answer too brief - add more details")
+        elif total_score < 8:
+            self.feedback.append("⚠️ Good start - include more specific examples")
+        else:
+            self.feedback.append("✅ Strong answer - good detail and structure")
+        
+        return analysis
+    
+    def start_interview(self, interview_type="mixed"):
+        print(f"\n🎯 STARTING INTERVIEW WITH {self.interviewers[interview_type]}")
+        print("=" * 50)
+        
+        # Select questions based on type
+        if interview_type == "mixed":
+            questions = self.questions["tech"][:2] + self.questions["behavioral"][:2]
+        else:
+            questions = self.questions[interview_type]
+        
+        random.shuffle(questions)
+        
+        for i, question in enumerate(questions, 1):
+            print(f"\n📋 Question {i}/{len(questions)}")
+            
+            # Avatar asks question
+            avatar_text = f"Question {i}: {question}"
+            self.text_to_speech(avatar_text)
+            
+            # Get user's answer
+            answer = self.listen_to_answer()
+            
+            # If voice failed, get typed input
+            if "failed" in answer or "No response" in answer:
+                answer = input("💬 Type your answer: ")
+            
+            # Analyze answer
+            analysis = self.analyze_answer(question, answer)
+            
+            print(f"📊 Score for this answer: {sum(analysis.values())}/10")
+            time.sleep(1)
+        
+        self.show_final_results()
+    
+    def show_final_results(self):
+        max_score = len(self.questions["tech"][:2] + self.questions["behavioral"][:2]) * 10
+        percentage = (self.score / max_score) * 100
+        
+        print("\n" + "=" * 50)
+        print("🎊 INTERVIEW COMPLETE!")
+        print("=" * 50)
+        
+        print(f"\n📈 YOUR SCORE: {self.score}/{max_score} ({percentage:.1f}%)")
+        
+        if percentage >= 80:
+            print("🏆 RESULT: STRONG CANDIDATE - Likely to proceed!")
+        elif percentage >= 60:
+            print("✅ RESULT: GOOD CANDIDATE - Some areas to improve")
+        else:
+            print("⚠️ RESULT: NEEDS PRACTICE - Review feedback below")
+        
+        print("\n💡 FEEDBACK:")
+        for fb in self.feedback:
+            print(f"  {fb}")
+        
+        print("\n🎯 TIPS FOR NEXT TIME:")
+        print("  • Use specific examples with numbers/results")
+        print("  • Structure answers: Situation → Action → Result")
+        print("  • Speak clearly and confidently")
+        print("  • Practice common interview questions")
+
+# 🚀 QUICK START - Run this directly!
+def quick_start():
+    print("🤖 AI INTERVIEW SIMULATOR")
+    print("Ready to practice? Choose interview type:")
+    print("1. Technical Interview")
+    print("2. Behavioral Interview") 
+    print("3. Mixed Interview (Recommended)")
+    
+    choice = input("\nEnter choice (1-3): ").strip()
+    
+    simulator = QuickInterviewSimulator()
+    
+    if choice == "1":
+        simulator.start_interview("tech")
+    elif choice == "2":
+        simulator.start_interview("behavioral")
+    else:
+        simulator.start_interview("mixed")
+
+# Run it!
+if __name__ == "__main__":
+    quick_start()
